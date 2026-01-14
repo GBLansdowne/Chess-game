@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>London Chess Classic - GMs vs Guests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+            color: #e94560;
+        }
+
+        .subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #a0a0a0;
+            font-size: 1em;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .player-info {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            margin: 10px 0;
+            min-width: 340px;
+            text-align: center;
+        }
+
+        .player-info.black {
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #333;
+        }
+
+        .player-info.white {
+            background: rgba(255,255,255,0.9);
+            color: #222;
+            border: 2px solid #ccc;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .board-wrapper {
+            position: relative;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            border: 4px solid #4a4a6a;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .square {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            cursor: default;
+            position: relative;
+        }
+
+        .light {
+            background: #f0d9b5;
+        }
+
+        .dark {
+            background: #b58863;
+        }
+
+        .highlight {
+            box-shadow: inset 0 0 0 4px #e94560;
+        }
+
+        .last-move {
+            background: #cdd26a !important;
+        }
+
+        /* Clearer piece styling */
+        .piece {
+            text-shadow: none;
+            filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.3));
+        }
+
+        .piece.white-piece {
+            color: #ffffff;
+            text-shadow:
+                -1px -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 1px 0 #000,
+                1px 1px 0 #000,
+                0 0 3px rgba(0,0,0,0.5);
+        }
+
+        .piece.black-piece {
+            color: #1a1a1a;
+            text-shadow:
+                -1px -1px 0 #555,
+                1px -1px 0 #555,
+                -1px 1px 0 #555,
+                1px 1px 0 #555;
+        }
+
+        .coordinates {
+            position: absolute;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .light .coordinates {
+            color: #b58863;
+        }
+
+        .dark .coordinates {
+            color: #f0d9b5;
+        }
+
+        .coord-file {
+            bottom: 2px;
+            right: 4px;
+        }
+
+        .coord-rank {
+            top: 2px;
+            left: 4px;
+        }
+
+        /* Speech bubble styles */
+        .speech-bubble {
+            position: absolute;
+            background: #fff;
+            color: #333;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+            max-width: 280px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+
+        .speech-bubble.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .speech-bubble.malcolm {
+            right: -300px;
+            top: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .speech-bubble.malcolm::before {
+            content: '📝 Malcolm Pein:';
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .speech-bubble.malcolm::after {
+            content: '';
+            position: absolute;
+            left: -10px;
+            top: 20px;
+            border: 10px solid transparent;
+            border-right-color: #667eea;
+            border-left: 0;
+        }
+
+        .speech-bubble.theory {
+            left: -300px;
+            top: 150px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .speech-bubble.theory::before {
+            content: '📖 Opening Theory:';
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .speech-bubble.theory::after {
+            content: '';
+            position: absolute;
+            right: -10px;
+            top: 20px;
+            border: 10px solid transparent;
+            border-left-color: #11998e;
+            border-right: 0;
+        }
+
+        .speech-bubble.tactics {
+            right: -300px;
+            bottom: 100px;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            color: white;
+        }
+
+        .speech-bubble.tactics::before {
+            content: '⚔️ Tactics:';
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .speech-bubble.tactics::after {
+            content: '';
+            position: absolute;
+            left: -10px;
+            bottom: 20px;
+            border: 10px solid transparent;
+            border-right-color: #e94560;
+            border-left: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #e94560;
+            color: white;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #ff6b6b;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #4a4a6a;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .move-info {
+            flex: 1;
+            min-width: 300px;
+            max-width: 450px;
+        }
+
+        .current-move {
+            background: rgba(233, 69, 96, 0.2);
+            border: 2px solid #e94560;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .move-number {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+
+        .move-text {
+            font-size: 1.8em;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+        }
+
+        .move-comment {
+            color: #a0a0a0;
+            font-style: italic;
+            line-height: 1.5;
+        }
+
+        .moves-list {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .moves-list h3 {
+            margin-bottom: 15px;
+            color: #e94560;
+        }
+
+        .move-item {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+
+        .move-item:hover {
+            background: rgba(233, 69, 96, 0.3);
+        }
+
+        .move-item.active {
+            background: #e94560;
+            color: white;
+        }
+
+        .move-item.white-move {
+            color: #fff;
+        }
+
+        .move-item.black-move {
+            color: #ccc;
+        }
+
+        .result {
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: #4ecdc4;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .opening-info {
+            text-align: center;
+            padding: 10px;
+            background: rgba(78, 205, 196, 0.2);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .opening-name {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        @media (max-width: 900px) {
+            .speech-bubble.malcolm,
+            .speech-bubble.tactics {
+                right: auto;
+                left: 50%;
+                transform: translateX(-50%) scale(0.8);
+                top: -120px;
+            }
+            .speech-bubble.malcolm.show,
+            .speech-bubble.tactics.show {
+                transform: translateX(-50%) scale(1);
+            }
+            .speech-bubble.theory {
+                left: 50%;
+                transform: translateX(-50%) scale(0.8);
+                top: -120px;
+            }
+            .speech-bubble.theory.show {
+                transform: translateX(-50%) scale(1);
+            }
+            .speech-bubble.malcolm::after,
+            .speech-bubble.theory::after,
+            .speech-bubble.tactics::after {
+                display: none;
+            }
+            .board-wrapper {
+                margin-top: 130px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏆 XTX Markets London Chess Classic</h1>
+        <div class="subtitle">Simultaneous Exhibition: GMs vs Dinner Guests</div>
+
+        <div class="opening-info">
+            <span class="opening-name">Modern Philidor / Larsen Defense</span>
+            <div>1.e4 e5 2.Nf3 d6</div>
+        </div>
+
+        <div class="game-container">
+            <div class="board-section">
+                <div class="player-info black">
+                    <div class="player-name">⬛ Black: P Davies, S Davies, J Pein et al (Guests)</div>
+                </div>
+
+                <div class="board-wrapper">
+                    <div class="speech-bubble malcolm" id="bubble-malcolm"></div>
+                    <div class="speech-bubble theory" id="bubble-theory"></div>
+                    <div class="speech-bubble tactics" id="bubble-tactics"></div>
+                    <div class="board" id="board"></div>
+                </div>
+
+                <div class="player-info white">
+                    <div class="player-name">⬜ White: London Chess Classic GMs</div>
+                </div>
+
+                <div class="controls">
+                    <button onclick="goToStart()">⏮ Start</button>
+                    <button onclick="prevMove()">◀ Back</button>
+                    <button onclick="nextMove()">Next ▶</button>
+                    <button onclick="goToEnd()">End ⏭</button>
+                </div>
+
+                <div class="controls">
+                    <button onclick="autoPlay()" id="autoBtn">▶ Auto Play</button>
+                </div>
+
+                <div class="result" id="result">0-1 Black Wins!</div>
+            </div>
+
+            <div class="move-info">
+                <div class="current-move">
+                    <div class="move-number" id="moveNumber">Starting Position</div>
+                    <div class="move-text" id="moveText">Ready to begin</div>
+                    <div class="move-comment" id="moveComment">Click "Next" to see the game unfold</div>
+                </div>
+
+                <div class="moves-list">
+                    <h3>Game Moves</h3>
+                    <div id="movesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Unicode pieces - using filled versions for clarity
+        const whitePieces = { 'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙' };
+        const blackPieces = { 'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟' };
+
+        const initialPosition = [
+            ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+            ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+            ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+        ];
+
+        // Commentary from Malcolm Pein's column
+        const commentary = {
+            5: { type: 'theory', text: '6.Be3 Bg7 7.f3 0-0 8.Qd2 — the Yugoslav Attack setup is the most testing line here.' },
+            11: { type: 'malcolm', text: 'The Larsen or Modern Philidor came to my attention when Raymond Keene used it to draw with Karpov in 1980. Modern computers pretty much refute it, but I got good use out of it for more than 40 years.' },
+            23: { type: 'tactics', text: '12...Bh8! — Brilliant retreat! The bishop escapes to safety while maintaining pressure on the long diagonal.' },
+            25: { type: 'malcolm', text: 'Black stands well here. 13...a5!? or 13...Qb8 were also playable alternatives.' },
+            27: { type: 'theory', text: '14...d5!? was an interesting alternative: 15.Nxd5 Bxf5 16.exf5 Nxd5 17.Qxd5 Bd4+!' },
+            31: { type: 'tactics', text: '16...Rab8? — It turns out White has a threat! 16...Bg7! was indicated.' },
+            32: { type: 'tactics', text: '17.b3? — White misses 17.g5! Nh5 18.f6! Rxb2 19.Rfe1 which was very strong. If 19...Nxf6 20.gxf6 Bxf6 21.Nd5 Bh8 22.Rxe8+ Qxe8 23.Re1 Qd8 24.Ne7+ is curtains!' },
+            33: { type: 'malcolm', text: '17...Rb4! — Excellent rook activation by the guests.' },
+            34: { type: 'theory', text: 'After 18.g5 Rd4 19.Qg2 Rh4! 20.Qg3 Rxh6 21.gxh6 Qxf5, Black has decent compensation.' },
+            35: { type: 'tactics', text: '18...Nxg4! — Tactical strike! The knight sacrifice wins material.' },
+            39: { type: 'tactics', text: '20...Bd4+?! — 20...Rxg4+ 21.Kh1 Bxc3! 22.Qxc3 Qe4+ was immediately decisive.' },
+            40: { type: 'tactics', text: '21.Kg2? — A mistake! After 21.Kf1 Qc6 22.Qg2 Qxg2+ 23.Kxg2 Bxc3, White can fight for a draw.' },
+            41: { type: 'malcolm', text: '21...Qc6+!? — 21...Bxc3 22.Qxc3 Qe2+ was simpler, but the guests keep the pressure on.' },
+            44: { type: 'tactics', text: '23.Kh4? — A fatal mistake! 23.Kf2 was necessary to stay in the game.' },
+            45: { type: 'tactics', text: '23...Qf3! — The killer move! Why not 24.Qg5? Because 24...Qf2+ 25.Kh3 Qxh2# is checkmate! This is the cute point.' },
+            49: { type: 'malcolm', text: '25...f6 0-1 — White resigns. The queen is trapped and Black has overwhelming threats. The guests triumph over the grandmasters!' }
+        };
+
+        // Game moves with comments
+        const moves = [
+            { move: "e4", from: [6,4], to: [4,4], piece: 'P', comment: "White opens with the King's Pawn" },
+            { move: "e5", from: [1,4], to: [3,4], piece: 'p', comment: "Black responds symmetrically" },
+            { move: "Nf3", from: [7,6], to: [5,5], piece: 'N', comment: "Developing the knight, attacking e5" },
+            { move: "d6", from: [1,3], to: [2,3], piece: 'p', comment: "The Philidor Defense - solid but passive" },
+            { move: "d4", from: [6,3], to: [4,3], piece: 'P', comment: "Challenging the center" },
+            { move: "exd4", from: [3,4], to: [4,3], piece: 'p', capture: true, comment: "Black captures" },
+            { move: "Nxd4", from: [5,5], to: [4,3], piece: 'N', capture: true, comment: "Knight recaptures" },
+            { move: "Nf6", from: [0,6], to: [2,5], piece: 'n', comment: "Developing and attacking e4" },
+            { move: "Nc3", from: [7,1], to: [5,2], piece: 'N', comment: "Defending e4, developing" },
+            { move: "g6", from: [1,6], to: [2,6], piece: 'p', comment: "Preparing to fianchetto the bishop" },
+            { move: "Bf4", from: [7,2], to: [4,5], piece: 'B', comment: "Active development" },
+            { move: "Bg7", from: [0,5], to: [1,6], piece: 'b', comment: "The fianchetto is complete" },
+            { move: "Qd2", from: [7,3], to: [6,3], piece: 'Q', comment: "Connecting rooks, eyeing the kingside" },
+            { move: "Nc6", from: [0,1], to: [2,2], piece: 'n', comment: "Developing the last minor piece" },
+            { move: "Bb5", from: [7,5], to: [3,1], piece: 'B', comment: "Pinning the knight" },
+            { move: "Bd7", from: [0,2], to: [1,3], piece: 'b', comment: "Breaking the pin" },
+            { move: "Bxc6", from: [3,1], to: [2,2], piece: 'B', capture: true, comment: "White exchanges" },
+            { move: "bxc6", from: [1,1], to: [2,2], piece: 'p', capture: true, comment: "Recapturing with the pawn" },
+            { move: "O-O", from: null, to: null, castle: 'K', comment: "White castles kingside" },
+            { move: "O-O", from: null, to: null, castle: 'k', comment: "Black castles kingside" },
+            { move: "Bh6", from: [4,5], to: [2,7], piece: 'B', comment: "Exchanging Black's strong bishop" },
+            { move: "Re8", from: [0,7], to: [0,4], piece: 'r', comment: "Rook to the open file" },
+            { move: "f3", from: [6,5], to: [5,5], piece: 'P', comment: "Solidifying the center" },
+            { move: "Bh8!", from: [1,6], to: [0,7], piece: 'b', comment: "Brilliant! The bishop retreats to safety" },
+            { move: "Rad1", from: [7,0], to: [7,3], piece: 'R', comment: "Rook to the d-file" },
+            { move: "c5", from: [2,2], to: [3,2], piece: 'p', comment: "Black stands well" },
+            { move: "Nf5", from: [4,3], to: [3,5], piece: 'N', comment: "Knight jumps to an active square" },
+            { move: "Bxf5", from: [1,3], to: [3,5], piece: 'b', capture: true, comment: "Eliminating the strong knight" },
+            { move: "exf5", from: [4,4], to: [3,5], piece: 'P', capture: true, comment: "Recapturing, opening the e-file" },
+            { move: "Qd7", from: [0,3], to: [1,3], piece: 'q', comment: "Queen development" },
+            { move: "g4!", from: [6,6], to: [4,6], piece: 'P', comment: "Aggressive pawn thrust!" },
+            { move: "Rab8?", from: [0,0], to: [0,1], piece: 'r', comment: "A mistake - White has a threat!" },
+            { move: "b3?", from: [6,1], to: [5,1], piece: 'P', comment: "White misses the strong 17.g5!" },
+            { move: "Rb4!", from: [0,1], to: [4,1], piece: 'r', comment: "Excellent rook activation" },
+            { move: "Rfe1", from: [7,5], to: [7,4], piece: 'R', comment: "Doubling on the e-file" },
+            { move: "Nxg4!", from: [2,5], to: [4,6], piece: 'n', capture: true, comment: "Tactical strike! Winning material" },
+            { move: "Rxe8+", from: [7,4], to: [0,4], piece: 'R', capture: true, comment: "Check!" },
+            { move: "Qxe8", from: [1,3], to: [0,4], piece: 'q', capture: true, comment: "Recapturing" },
+            { move: "fxg4", from: [5,5], to: [4,6], piece: 'P', capture: true, comment: "Recapturing the knight" },
+            { move: "Bd4+?!", from: [0,7], to: [4,3], piece: 'b', comment: "Check! But 20...Rxg4+ was stronger" },
+            { move: "Kg2?", from: [7,6], to: [6,6], piece: 'K', comment: "A mistake! 21.Kf1 was better" },
+            { move: "Qc6+!?", from: [0,4], to: [2,2], piece: 'q', comment: "Check! Keeping the pressure" },
+            { move: "Kg3", from: [6,6], to: [5,6], piece: 'K', comment: "The king is exposed" },
+            { move: "Be5+", from: [4,3], to: [3,4], piece: 'b', comment: "Another check, driving the king forward" },
+            { move: "Kh4?", from: [5,6], to: [4,7], piece: 'K', comment: "A fatal mistake! 23.Kf2 was necessary" },
+            { move: "Qf3!", from: [2,2], to: [5,5], piece: 'q', comment: "Threatens Qf2+ and Qxh2#!" },
+            { move: "Rg1", from: [7,3], to: [7,6], piece: 'R', comment: "Trying to defend" },
+            { move: "Bxc3", from: [3,4], to: [5,2], piece: 'b', capture: true, comment: "Winning the knight" },
+            { move: "Qg5", from: [6,3], to: [3,6], piece: 'Q', comment: "Desperate defense" },
+            { move: "f6", from: [1,5], to: [2,5], piece: 'p', comment: "0-1 White resigns!" }
+        ];
+
+        let currentPosition = JSON.parse(JSON.stringify(initialPosition));
+        let currentMoveIndex = -1;
+        let lastMove = null;
+        let autoPlayInterval = null;
+
+        function createBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    square.id = `sq-${row}-${col}`;
+
+                    // Add coordinates
+                    if (col === 0) {
+                        const rank = document.createElement('span');
+                        rank.className = 'coordinates coord-rank';
+                        rank.textContent = 8 - row;
+                        square.appendChild(rank);
+                    }
+                    if (row === 7) {
+                        const file = document.createElement('span');
+                        file.className = 'coordinates coord-file';
+                        file.textContent = String.fromCharCode(97 + col);
+                        square.appendChild(file);
+                    }
+
+                    board.appendChild(square);
+                }
+            }
+
+            renderPosition();
+        }
+
+        function renderPosition() {
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.getElementById(`sq-${row}-${col}`);
+                    const piece = currentPosition[row][col];
+
+                    // Remove old piece span if exists
+                    const oldPiece = square.querySelector('.piece');
+                    if (oldPiece) oldPiece.remove();
+
+                    // Reset square classes
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+
+                    if (piece) {
+                        const pieceSpan = document.createElement('span');
+                        pieceSpan.className = 'piece';
+
+                        // Determine if white or black piece and style accordingly
+                        if (piece === piece.toUpperCase()) {
+                            // White piece
+                            pieceSpan.textContent = whitePieces[piece];
+                            pieceSpan.classList.add('white-piece');
+                        } else {
+                            // Black piece
+                            pieceSpan.textContent = blackPieces[piece];
+                            pieceSpan.classList.add('black-piece');
+                        }
+
+                        square.appendChild(pieceSpan);
+                    }
+                }
+            }
+
+            // Highlight last move
+            if (lastMove) {
+                if (lastMove.from) {
+                    document.getElementById(`sq-${lastMove.from[0]}-${lastMove.from[1]}`).classList.add('last-move');
+                }
+                if (lastMove.to) {
+                    document.getElementById(`sq-${lastMove.to[0]}-${lastMove.to[1]}`).classList.add('last-move');
+                }
+            }
+
+            // Update speech bubbles
+            updateCommentary();
+        }
+
+        function updateCommentary() {
+            // Hide all bubbles first
+            document.getElementById('bubble-malcolm').classList.remove('show');
+            document.getElementById('bubble-theory').classList.remove('show');
+            document.getElementById('bubble-tactics').classList.remove('show');
+
+            // Check if there's commentary for this move
+            if (currentMoveIndex >= 0 && commentary[currentMoveIndex]) {
+                const comm = commentary[currentMoveIndex];
+                const bubble = document.getElementById(`bubble-${comm.type}`);
+                bubble.textContent = '';
+                bubble.classList.add('show');
+
+                // Create content after the ::before pseudo-element
+                const textSpan = document.createElement('span');
+                textSpan.textContent = comm.text;
+                bubble.appendChild(textSpan);
+            }
+        }
+
+        function applyMove(move) {
+            if (move.castle === 'K') {
+                // White kingside castle
+                currentPosition[7][4] = '';
+                currentPosition[7][7] = '';
+                currentPosition[7][6] = 'K';
+                currentPosition[7][5] = 'R';
+                lastMove = { from: [7,4], to: [7,6] };
+            } else if (move.castle === 'k') {
+                // Black kingside castle
+                currentPosition[0][4] = '';
+                currentPosition[0][7] = '';
+                currentPosition[0][6] = 'k';
+                currentPosition[0][5] = 'r';
+                lastMove = { from: [0,4], to: [0,6] };
+            } else {
+                currentPosition[move.from[0]][move.from[1]] = '';
+                currentPosition[move.to[0]][move.to[1]] = move.piece;
+                lastMove = { from: move.from, to: move.to };
+            }
+        }
+
+        function nextMove() {
+            if (currentMoveIndex < moves.length - 1) {
+                currentMoveIndex++;
+                applyMove(moves[currentMoveIndex]);
+                renderPosition();
+                updateMoveInfo();
+                updateMovesList();
+
+                if (currentMoveIndex === moves.length - 1) {
+                    document.getElementById('result').classList.add('show');
+                }
+            }
+        }
+
+        function prevMove() {
+            if (currentMoveIndex >= 0) {
+                currentMoveIndex--;
+                // Rebuild position from start
+                currentPosition = JSON.parse(JSON.stringify(initialPosition));
+                lastMove = null;
+                for (let i = 0; i <= currentMoveIndex; i++) {
+                    applyMove(moves[i]);
+                }
+                renderPosition();
+                updateMoveInfo();
+                updateMovesList();
+                document.getElementById('result').classList.remove('show');
+            }
+        }
+
+        function goToStart() {
+            currentMoveIndex = -1;
+            currentPosition = JSON.parse(JSON.stringify(initialPosition));
+            lastMove = null;
+            renderPosition();
+            updateMoveInfo();
+            updateMovesList();
+            document.getElementById('result').classList.remove('show');
+        }
+
+        function goToEnd() {
+            while (currentMoveIndex < moves.length - 1) {
+                currentMoveIndex++;
+                applyMove(moves[currentMoveIndex]);
+            }
+            renderPosition();
+            updateMoveInfo();
+            updateMovesList();
+            document.getElementById('result').classList.add('show');
+        }
+
+        function goToMove(index) {
+            currentPosition = JSON.parse(JSON.stringify(initialPosition));
+            lastMove = null;
+            currentMoveIndex = -1;
+
+            for (let i = 0; i <= index; i++) {
+                currentMoveIndex = i;
+                applyMove(moves[i]);
+            }
+
+            renderPosition();
+            updateMoveInfo();
+            updateMovesList();
+
+            if (currentMoveIndex === moves.length - 1) {
+                document.getElementById('result').classList.add('show');
+            } else {
+                document.getElementById('result').classList.remove('show');
+            }
+        }
+
+        function updateMoveInfo() {
+            const moveNum = document.getElementById('moveNumber');
+            const moveText = document.getElementById('moveText');
+            const moveComment = document.getElementById('moveComment');
+
+            if (currentMoveIndex < 0) {
+                moveNum.textContent = 'Starting Position';
+                moveText.textContent = 'Ready to begin';
+                moveComment.textContent = 'Click "Next" to see the game unfold';
+            } else {
+                const move = moves[currentMoveIndex];
+                const fullMoveNum = Math.floor(currentMoveIndex / 2) + 1;
+                const isWhite = currentMoveIndex % 2 === 0;
+                moveNum.textContent = `Move ${fullMoveNum}${isWhite ? '.' : '...'} (${isWhite ? 'White' : 'Black'})`;
+                moveText.textContent = move.move;
+                moveComment.textContent = move.comment;
+            }
+        }
+
+        function updateMovesList() {
+            const list = document.getElementById('movesList');
+            list.innerHTML = '';
+
+            for (let i = 0; i < moves.length; i++) {
+                const isWhite = i % 2 === 0;
+                const moveNum = Math.floor(i / 2) + 1;
+
+                if (isWhite) {
+                    const numSpan = document.createElement('span');
+                    numSpan.textContent = moveNum + '. ';
+                    numSpan.style.color = '#888';
+                    list.appendChild(numSpan);
+                }
+
+                const moveSpan = document.createElement('span');
+                moveSpan.className = `move-item ${isWhite ? 'white-move' : 'black-move'} ${i === currentMoveIndex ? 'active' : ''}`;
+                moveSpan.textContent = moves[i].move;
+                moveSpan.onclick = () => goToMove(i);
+                list.appendChild(moveSpan);
+
+                if (!isWhite) {
+                    list.appendChild(document.createTextNode(' '));
+                }
+            }
+        }
+
+        function autoPlay() {
+            const btn = document.getElementById('autoBtn');
+
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+                btn.textContent = '▶ Auto Play';
+            } else {
+                if (currentMoveIndex >= moves.length - 1) {
+                    goToStart();
+                }
+                btn.textContent = '⏸ Pause';
+                autoPlayInterval = setInterval(() => {
+                    if (currentMoveIndex >= moves.length - 1) {
+                        clearInterval(autoPlayInterval);
+                        autoPlayInterval = null;
+                        btn.textContent = '▶ Auto Play';
+                    } else {
+                        nextMove();
+                    }
+                }, 2000);
+            }
+        }
+
+        // Initialize
+        createBoard();
+        updateMoveInfo();
+        updateMovesList();
+    </script>
+</body>
+</html>
